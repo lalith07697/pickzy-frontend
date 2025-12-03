@@ -1,0 +1,411 @@
+<!-- src/components/Cart.vue -->
+<template>
+  <Header :param="routepath.path" />
+  <div class="min-h-screen bg-gray-100 py-10">
+    <div class="mx-auto w-[min(1200px,95%)]">
+      <div class="flex items-center justify-between mb-6 px-5">
+        <h1 class="text-4xl font-extrabold tracking-tight">My Cart</h1>
+        <button
+          class="px-4 py-2 rounded-full bg-white shadow-sm border border-gray-200 text-gray-700 hover:bg-gray-50 cursor-pointer"
+          @click="handleProductcartpath"
+        >
+          ← Continue shopping
+        </button>
+      </div>
+
+      <div>
+        <div class="flex justify-center">
+          <div
+            v-if="!cart.cartItems.length"
+            class="rounded-2xl bg-white shadow-lg p-10 text-center text-gray-600 w-full"
+          >
+            Your cart is empty.
+          </div>
+
+          <div
+            v-else
+            class="rounded-2xl bg-white shadow-lg w-full max-w-[500px] sm:max-w-[600px] md:max-w-[700px] lg:max-w-[960px] xl:max-w-[1240px]"
+          >
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-2 px-3 py-4">
+              <div class="lg:col-span-8">
+                <div
+                  class="cart-header grid grid-cols-[1fr_160px_140px_160px_32px] gap-4 items-center pb-4 text-xs font-semibold text-gray-500 uppercase tracking-wider border-b border-gray-200"
+                >
+                  <div class="text-left">Product</div>
+                  <div class="text-center">Price</div>
+                  <div class="text-center">Qty</div>
+                  <div class="text-center">Total</div>
+                  <div></div>
+                </div>
+
+                <div
+                  v-for="eachItem in cart.cartItems"
+                  :key="eachItem.id"
+                  class="cart-row grid grid-cols-[1fr_160px_140px_160px_32px] gap-4 items-center py-6 border-b border-gray-200 tracking-wider"
+                >
+                  <div class="flex items-center gap-4">
+                    <img
+                      v-if="eachItem.image"
+                      class="w-16 h-16 rounded-md object-contain bg-gray-50"
+                      :src="eachItem.image"
+                      :alt="eachItem.name"
+                    />
+                    <div v-else class="w-16 h-16 rounded-md bg-gray-100"></div>
+
+                    <div class="flex items-center gap-2 max-w-[220px] truncate">
+                      <div class="product-name text-gray-900 font-semibold truncate">
+                        {{ eachItem.name }}
+                      </div>
+                      <div class="text-gray-400 text-sm">{{ eachItem.weight }}</div>
+                    </div>
+                  </div>
+
+                  <div class="text-center font-semibold text-gray-900 text-base">
+                    {{ money(eachItem.price as number) }}
+                  </div>
+
+                  <div class="flex items-center justify-center">
+                    <div
+                      class="inline-flex items-center rounded-full border border-gray-300 overflow-hidden min-w-[70px] justify-center"
+                    >
+                      <button
+                        class="px-3 py-1 text-lg cursor-pointer"
+                        @click="decrementQuantity(eachItem.id)"
+                      >
+                        −
+                      </button>
+                      <div class="w-10 text-center font-semibold">
+                        {{ eachItem.qty }}
+                      </div>
+                      <button
+                        class="px-3 py-1 text-lg cursor-pointer"
+                        @click="incrementQuantity(eachItem.id)"
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="text-center font-semibold text-gray-900">
+                    {{ money((eachItem.price as number) * eachItem.qty) }}
+                  </div>
+
+                  <button
+                    class="text-gray-400 hover:text-gray-600 text-xl cursor-pointer"
+                    @click="removeItem(eachItem.id)"
+                  >
+                    ×
+                  </button>
+                </div>
+              </div>
+
+              <div class="lg:col-span-4 flex lg:justify-end items-start">
+                <div
+                  class="w-full lg:w-[300px] ml-auto rounded-2xl bg-white border border-gray-200 px-8 py-5 shadow-md"
+                >
+                  <div class="flex justify-between text-gray-600">
+                    <span>SUBTOTAL TTC</span>
+                    <span class="font-semibold text-gray-900">
+                      {{ money(subtotal) }}
+                    </span>
+                  </div>
+                  <div class="flex justify-between py-2 text-gray-600 mt-2">
+                    <span>SHIPPING</span>
+                    <span class="font-semibold text-gray-900">
+                      {{ shipping === 'pickup' ? 'Free' : money(9.9) }}
+                    </span>
+                  </div>
+                  <div class="h-px bg-gray-200 my-3"></div>
+                  <div class="flex justify-between text-lg font-semibold">
+                    <span>TOTAL</span>
+                    <span>{{ money(total) }}</span>
+                  </div>
+
+                  <div class="flex justify-center">
+                    <button
+                      class="mt-4 w-full max-w-[340px] rounded-full bg-rose-500 text-white font-semibold py-3 shadow hover:bg-rose-600 flex items-center justify-between px-4 cursor-pointer"
+                      v-if="isLoggedIn"
+                      @click="toogleAdressModal"
+                    >
+                      <span>Procceed</span>
+                      <span class="rounded-full px-3 py-1 text-sm">{{ money(total) }}</span>
+                    </button>
+                    <button
+                      class="mt-4 w-full text-center rounded-full bg-rose-500 text-white font-semibold py-3 shadow hover:bg-rose-600 px-4 cursor-pointer"
+                      v-else
+                      @click="toogleModal"
+                    >
+                      Login to Procceed
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <Address v-if="isChecked" />
+</template>
+
+<script setup lang="ts">
+import { ref, computed, onMounted, watch } from 'vue'
+import Header from './Header.vue'
+import { useCart } from '@/stores/cart'
+import { useRouter, useRoute } from 'vue-router'
+import authorization from '@/composables/auth'
+import loginModal from '@/composables/loginmodal'
+
+import Cookies from 'js-cookie'
+
+import Address from './Address.vue'
+
+const cart = useCart()
+const route = useRouter()
+const routepath = useRoute()
+const auth = authorization()
+
+const { isLoggedIn } = auth
+const { toogleModal } = loginModal()
+const isChecked = ref<boolean>(false)
+const scrollY = ref(0)
+
+const shipping = ref<'pickup' | 'delivery'>('pickup')
+const shippingCost = computed(() => (shipping.value === 'delivery' ? 9.9 : 0))
+const subtotal = computed(() => cart.cartTotal)
+const total = computed(() => Number((subtotal.value + shippingCost.value).toFixed(2)))
+
+const API_URL = 'http://localhost:5001'
+
+// Firestore
+
+async function fetchUserCart() {
+  try {
+    const token = Cookies.get('token')
+    if (!token) return
+    const res = await fetch(`${API_URL}/cart`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+    const data = await res.json()
+    if (!res.ok) throw new Error(data.error)
+
+    cart.setCart(
+      data.items.map((item: any) => ({
+        id: item.id,
+        name: item.name,
+        price: item.price,
+        qty: item.quantity,
+        image: item.image || null,
+        weight: item.weight || '',
+      })),
+    )
+  } catch (err: any) {
+    console.error('❌ Fetch cart failed:', err.message)
+  }
+}
+
+async function syncItem(product: any) {
+  try {
+    const token = Cookies.get('token')
+    if (!token) return
+    await fetch(`${API_URL}/cart`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(product),
+    })
+  } catch (err) {
+    console.error('❌ Sync item failed', err)
+  }
+}
+
+async function removeFromDB(id: string | number) {
+  try {
+    const token = Cookies.get('token')
+    if (!token) return
+    await fetch(`${API_URL}/cart/${id}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    })
+  } catch (err) {
+    console.error('❌ Remove item failed', err)
+  }
+}
+
+function incrementQuantity(id: string | number) {
+  cart.incrementQuantity(id)
+  const item = cart.cartItems.find((i) => i.id === id)
+  if (item)
+    syncItem({
+      productId: item.id,
+      name: item.name,
+      price: item.price,
+      quantity: item.qty,
+    })
+}
+
+function decrementQuantity(id: string | number) {
+  cart.decrementQuantity(id)
+  const item = cart.cartItems.find((i) => i.id === id)
+
+  if (item && item.qty > 0) {
+    syncItem({
+      productId: item.id,
+      name: item.name,
+      price: item.price,
+      quantity: item.qty,
+    })
+  } else {
+    cart.removeItem(id)
+    removeFromDB(id)
+  }
+}
+
+function removeItem(id: string | number) {
+  cart.removeItem(id)
+  removeFromDB(id)
+}
+
+function money(n: number) {
+  return `₹${n.toFixed(2)}`
+}
+
+const handleProductcartpath = () => {
+  route.go(-1)
+}
+
+const toogleAdressModal = (): void => {
+  isChecked.value = !isChecked.value
+}
+
+watch(isChecked, (newVal) => {
+  if (newVal) {
+    scrollY.value = window.scrollY
+
+    document.body.style.position = 'fixed'
+    document.body.style.top = `-${scrollY}px`
+    document.body.style.left = '0'
+    document.body.style.right = '0'
+    document.body.style.overflow = 'hidden'
+    document.body.style.width = '100%' // prevent content shift
+  } else {
+    document.body.style.position = ''
+    document.body.style.top = ''
+    document.body.style.left = ''
+    document.body.style.right = ''
+    document.body.style.overflow = ''
+    document.body.style.width = ''
+
+    window.scrollTo(0, scrollY.value)
+  }
+})
+</script>
+
+<style scoped>
+.grid.grid-cols-\[1fr_160px_140px_160px_32px\] {
+  display: grid;
+  grid-template-columns: 1.5fr 120px 70px 100px 40px;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 0;
+}
+
+.product-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cart-header {
+  border-bottom: none;
+}
+
+.cart-header > div {
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  color: #6b7280;
+}
+
+.cart-row {
+  border-bottom: 1px solid #eee;
+}
+
+.cart-row > div {
+  border-bottom: none;
+}
+
+.cart-row > div:nth-child(1) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow: hidden;
+}
+
+.cart-row .product-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 1024px) {
+  .mx-auto {
+    width: 99%;
+    padding: 0 2px;
+  }
+
+  .grid.grid-cols-\[1fr_160px_140px_160px_32px\] {
+    grid-template-columns: 1fr 85px 60px 85px 20px;
+    gap: 3px;
+  }
+}
+
+@media (max-width: 700px) {
+  .grid.grid-cols-\[1fr_160px_140px_160px_32px\] {
+    grid-template-columns: 1fr 85px 60px 85px 20px;
+    gap: 3px;
+  }
+
+  .text-gray-900 {
+    max-width: 75px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .inline-flex.items-center.rounded-full.border.border-gray-300.overflow-hidden {
+    min-width: 40px;
+    font-size: 13px;
+    padding: 0;
+  }
+  button {
+    padding: 4px 8px;
+    font-size: 11px;
+    min-width: 22px;
+  }
+  img {
+    width: 32px !important;
+    height: 32px !important;
+  }
+}
+
+@media (max-width: 420px) {
+  .grid.grid-cols-\[1fr_160px_140px_160px_32px\] {
+    grid-template-columns: 1fr 60px 65px 60px 20px;
+    gap: 4px;
+  }
+  .text-gray-900 {
+    /* max-width: 40px; */
+    font-size: 12px;
+  }
+  img {
+    width: 28px !important;
+    height: 28px !important;
+  }
+}
+</style>

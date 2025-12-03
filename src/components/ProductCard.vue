@@ -1,0 +1,230 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { useCart } from '@/stores/cart'
+import type { ICard } from '@/models/Card'
+import gsap from 'gsap'
+import authorization from '@/composables/auth'
+const cart = useCart()
+const props = defineProps<{ products: ICard }>()
+const auth = authorization()
+
+function parsePrice(p: string): number {
+  if (typeof p === 'number') return p
+  if (typeof p === 'string') {
+    const cleaned = p.replace(/[^\d.,]/g, '').replace(/,/g, '.')
+    const n = Number(cleaned)
+    return n
+  }
+  return 0
+}
+
+const inCartQty = computed(() => {
+  const item = cart.cartItems.find((i) => i.id === props.products.id)
+  return item ? item.qty : 0
+})
+
+function incrementQty() {
+  cart.incrementQuantity(props.products.id)
+}
+function decrementQty() {
+  cart.decrementQuantity(props.products.id)
+}
+
+const popup = ref<HTMLElement | null>(null)
+
+function showPopup(message: string) {
+  if (!popup.value) return
+
+  popup.value.innerText = message
+
+  gsap.fromTo(
+    popup.value,
+    { y: 50, opacity: 0, pointerEvents: 'none' },
+    { y: 0, opacity: 1, pointerEvents: 'auto', duration: 0.5, ease: 'power3.out' },
+  )
+
+  setTimeout(() => {
+    gsap.to(popup.value, {
+      y: 50,
+      opacity: 0,
+      pointerEvents: 'none',
+      duration: 0.5,
+      ease: 'power3.in',
+    })
+  }, 2500)
+}
+
+function addToCart() {
+  cart.addItem(
+    {
+      id: props.products.id,
+      name: props.products.name,
+      price: parsePrice(props.products.price as string),
+      image: props.products.image,
+      weight: props.products.weight,
+    },
+    1,
+  )
+
+  showPopup('Product added to cart!')
+}
+</script>
+
+<template>
+  <div class="w-56 rounded-lg bg-white shadow-xl overflow-hidden self-center">
+    <img
+      :src="props.products.image"
+      :alt="props.products.name"
+      class="w-full h-60 object-cover bg-gray-50"
+    />
+
+    <div class="p-3">
+      <p class="text-xs text-green-600 font-medium mb-1">⏱ 8 MINS</p>
+
+      <div>
+        <h3 class="text-sm font-semibold text-gray-800 truncate w-full">
+          {{ props.products.name }}
+        </h3>
+        <p v-if="props.products.weight" class="text-xs text-gray-500">
+          {{ props.products.weight }}
+        </p>
+      </div>
+
+      <div class="flex items-center justify-between mt-3">
+        <span class="text-sm font-bold text-gray-900">{{ props.products.price }} </span>
+        <div v-if="inCartQty > 0" class="flex items-center bg-green-600 text-white rounded-md py-1">
+          <button @click="decrementQty" class="px-2 cursor-pointer">−</button>
+          <span class="px-1">{{ inCartQty }}</span>
+          <button @click="incrementQty" class="px-2 cursor-pointer">+</button>
+        </div>
+
+        <button
+          v-else
+          class="px-3 py-1 text-sm font-medium text-green-700 border border-green-700 rounded-md cursor-pointer transition"
+          @click="addToCart"
+        >
+          ADD
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div
+    ref="popup"
+    class="fixed bottom-6 right-6 bg-black shadow-xl rounded-xl px-6 py-4 text-md text-white font-bold opacity-0 pointer-events-none z-50"
+  >
+    Item added to cart!
+  </div>
+</template>
+
+<style scoped>
+.w-56 {
+  max-width: 224px;
+  border-radius: 8px;
+  background-color: white;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  overflow: hidden;
+}
+
+.w-full {
+  width: 100%;
+}
+
+.h-60 {
+  height: 240px;
+  object-fit: cover;
+  background-color: #f9fafb;
+}
+
+.text-xs {
+  font-size: 12px;
+}
+
+.text-sm {
+  font-size: 14px;
+}
+
+.font-semibold {
+  font-weight: 600;
+}
+
+.text-gray-800 {
+  color: #1f2937;
+}
+
+.text-gray-500 {
+  color: #6b7280;
+}
+
+.flex {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.bg-green-600 {
+  background-color: #16a34a;
+}
+
+.text-white {
+  color: white;
+}
+
+.rounded-md {
+  border-radius: 8px;
+}
+
+.px-2 {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+.mt-3 {
+  margin-top: 12px;
+}
+
+.cursor-pointer {
+  cursor: pointer;
+}
+
+@media (max-width: 1024px) {
+  .w-56 {
+    max-width: 192px;
+  }
+  .h-60 {
+    height: 208px;
+  }
+  .text-sm {
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 768px) {
+  .w-56 {
+    max-width: 160px;
+  }
+  .h-60 {
+    height: 176px;
+  }
+  .text-sm {
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  .w-56 {
+    max-width: 128px;
+  }
+  .h-60 {
+    height: 144px;
+  }
+  .text-sm {
+    font-size: 11px;
+  }
+  button {
+    min-width: 12px;
+    padding: 1px 4px;
+    font-size: 7px;
+  }
+}
+</style>
